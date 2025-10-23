@@ -2,8 +2,8 @@ pipeline {
     agent any
 
     environment {
-        DOCKERHUB_CREDENTIALS = 'dockerhub-id' // Jenkins credential ID
-        DOCKERHUB_REPO = 'mehek08/my-app'
+        DOCKERHUB_CREDENTIALS = 'dockerhub-id'  // Add DockerHub creds in Jenkins
+        DOCKERHUB_REPO = 'mehek08/my-app-docker'
         IMAGE_TAG = "${env.BUILD_NUMBER}"
     }
 
@@ -17,7 +17,8 @@ pipeline {
         stage('Build Docker Image') {
             steps {
                 script {
-                    docker.build("${DOCKERHUB_REPO}:${IMAGE_TAG}")
+                    // Build Docker image
+                    bat "docker build -t ${DOCKERHUB_REPO}:${IMAGE_TAG} ."
                 }
             }
         }
@@ -25,8 +26,10 @@ pipeline {
         stage('Push Docker Image') {
             steps {
                 script {
-                    docker.withRegistry('https://index.docker.io/v1/', "${DOCKERHUB_CREDENTIALS}") {
-                        docker.image("${DOCKERHUB_REPO}:${IMAGE_TAG}").push()
+                    // Login to Docker Hub
+                    withCredentials([usernamePassword(credentialsId: "${DOCKERHUB_CREDENTIALS}", passwordVariable: 'DOCKER_PASS', usernameVariable: 'DOCKER_USER')]) {
+                        bat "docker login -u %DOCKER_USER% -p %DOCKER_PASS%"
+                        bat "docker push ${DOCKERHUB_REPO}:${IMAGE_TAG}"
                     }
                 }
             }
@@ -34,14 +37,16 @@ pipeline {
 
         stage('Cleanup') {
             steps {
-                sh "docker rmi ${DOCKERHUB_REPO}:${IMAGE_TAG}"
+                script {
+                    bat "docker rmi ${DOCKERHUB_REPO}:${IMAGE_TAG}"
+                }
             }
         }
     }
 
     post {
         always {
-            echo "Pipeline finished!"
+            echo "Pipeline Finished!"
         }
     }
 }
