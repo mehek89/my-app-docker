@@ -1,4 +1,5 @@
-const http = require('http');
+import http from 'node:http';
+
 const port = 80;
 
 const server = http.createServer((req, res) => {
